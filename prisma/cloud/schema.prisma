@@ -1,0 +1,354 @@
+// All money values are whole rupees (Int). Dates are stored as "YYYY-MM-DD" strings.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  directUrl = env("DIRECT_URL")
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id            Int      @id @default(1)
+  name          String   @default("My House")
+  address       String   @default("")
+  plotSize      String   @default("")
+  coveredArea   String   @default("")
+  startDate     String?
+  targetEndDate String?
+  totalBudget   Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Stage {
+  id         Int       @id @default(autoincrement())
+  name       String
+  urduName   String    @default("")
+  sortOrder  Int       @default(0)
+  status     String    @default("not_started") // not_started | in_progress | complete
+  startDate  String?
+  endDate    String?
+  budget     Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+  expenses   Expense[]
+  budgets    CategoryBudget[]
+  agreements Agreement[]
+  labourLogs LabourLog[]
+  usages     MaterialUsage[]
+}
+
+model Category {
+  id            Int              @id @default(autoincrement())
+  name          String
+  urduName      String           @default("")
+  sortOrder     Int              @default(0)
+  archived      Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  subCategories SubCategory[]
+  expenses      Expense[]
+  budgets       CategoryBudget[]
+}
+
+model SubCategory {
+  id         Int        @id @default(autoincrement())
+  categoryId Int
+  category   Category   @relation(fields: [categoryId], references: [id])
+  name       String
+  urduName   String     @default("")
+  sortOrder  Int        @default(0)
+  archived   Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  expenses   Expense[]
+  materials  Material[]
+}
+
+model CategoryBudget {
+  id         Int      @id @default(autoincrement())
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id])
+  stageId    Int?
+  stage      Stage?   @relation(fields: [stageId], references: [id])
+  amount     Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([categoryId, stageId])
+}
+
+model BudgetRevision {
+  id        Int      @id @default(autoincrement())
+  scope     String // project | stage | category
+  refId     Int?
+  label     String
+  oldAmount Int
+  newAmount Int
+  reason    String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model Fund {
+  id        Int       @id @default(autoincrement())
+  date      String
+  amount    Int
+  method    String
+  note      String    @default("")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model Vendor {
+  id        Int       @id @default(autoincrement())
+  name      String
+  phone     String    @default("")
+  location  String    @default("")
+  supplies  String    @default("")
+  note      String    @default("")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  expenses  Expense[]
+}
+
+model Contractor {
+  id         Int         @id @default(autoincrement())
+  name       String
+  phone      String      @default("")
+  trade      String      @default("general")
+  note       String      @default("")
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  deletedAt  DateTime?
+  agreements Agreement[]
+}
+
+model Agreement {
+  id                Int                 @id @default(autoincrement())
+  contractorId      Int
+  contractor        Contractor          @relation(fields: [contractorId], references: [id])
+  stageId           Int?
+  stage             Stage?              @relation(fields: [stageId], references: [id])
+  scope             String
+  pricingType       String              @default("lump_sum") // lump_sum | per_sqft | per_day | per_unit
+  rate              Int                 @default(0)
+  estimatedQuantity Float               @default(0)
+  agreedTotal       Int
+  startDate         String?
+  expectedEndDate   String?
+  percentComplete   Int                 @default(0)
+  note              String              @default("")
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  deletedAt         DateTime?
+  expenses          Expense[]
+  schedule          AgreementSchedule[]
+}
+
+model AgreementSchedule {
+  id          Int       @id @default(autoincrement())
+  agreementId Int
+  agreement   Agreement @relation(fields: [agreementId], references: [id])
+  dueDate     String
+  amount      Int
+  note        String    @default("")
+  expenseId   Int?      @unique
+  expense     Expense?  @relation(fields: [expenseId], references: [id])
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+}
+
+model Material {
+  id            Int             @id @default(autoincrement())
+  name          String
+  unit          String
+  tracked       Boolean         @default(true)
+  subCategoryId Int?
+  subCategory   SubCategory?    @relation(fields: [subCategoryId], references: [id])
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  deletedAt     DateTime?
+  expenses      Expense[]
+  usages        MaterialUsage[]
+  counts        MaterialCount[]
+}
+
+model Expense {
+  id            Int                @id @default(autoincrement())
+  date          String
+  amount        Int
+  categoryId    Int
+  category      Category           @relation(fields: [categoryId], references: [id])
+  subCategoryId Int?
+  subCategory   SubCategory?       @relation(fields: [subCategoryId], references: [id])
+  stageId       Int?
+  stage         Stage?             @relation(fields: [stageId], references: [id])
+  vendorId      Int?
+  vendor        Vendor?            @relation(fields: [vendorId], references: [id])
+  agreementId   Int?
+  agreement     Agreement?         @relation(fields: [agreementId], references: [id])
+  materialId    Int?
+  material      Material?          @relation(fields: [materialId], references: [id])
+  groupId       Int?
+  group         ExpenseGroup?      @relation(fields: [groupId], references: [id])
+  description   String
+  note          String             @default("")
+  quantity      Float?
+  unit          String?
+  unitPrice     Int?
+  paidBy        String             @default("brother") // brother | owner
+  paymentStatus String             @default("paid") // paid | partial | credit (derived from payments)
+  dueDate       String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  deletedAt     DateTime?
+  payments      Payment[]
+  receipts      ExpenseReceipt[]
+  labourLog     LabourLog?
+  scheduleItem  AgreementSchedule?
+
+  @@index([groupId])
+}
+
+// A collective expense: one slip or bill made of several items. Each item is a
+// normal Expense with its own category, so budgets and reports stay accurate.
+model ExpenseGroup {
+  id        Int       @id @default(autoincrement())
+  date      String
+  title     String
+  note      String    @default("")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  expenses  Expense[]
+}
+
+model Payment {
+  id        Int       @id @default(autoincrement())
+  expenseId Int
+  expense   Expense   @relation(fields: [expenseId], references: [id])
+  date      String
+  amount    Int
+  method    String    @default("Cash")
+  paidBy    String    @default("brother")
+  note      String    @default("")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model Receipt {
+  id           Int              @id @default(autoincrement())
+  fileName     String // stored file name inside data/receipts
+  originalName String
+  mimeType     String           @default("image/jpeg")
+  note         String           @default("")
+  uploadedAt   DateTime         @default(now())
+  deletedAt    DateTime?
+  expenses     ExpenseReceipt[]
+}
+
+model ExpenseReceipt {
+  expenseId Int
+  expense   Expense @relation(fields: [expenseId], references: [id])
+  receiptId Int
+  receipt   Receipt @relation(fields: [receiptId], references: [id])
+
+  @@id([expenseId, receiptId])
+}
+
+model Reconciliation {
+  id              Int          @id @default(autoincrement())
+  date            String
+  expectedBalance Int
+  reportedBalance Int
+  gap             Int // expected - reported; positive means brother has less than expected
+  note            String       @default("")
+  createdAt       DateTime     @default(now())
+  deletedAt       DateTime?
+  adjustments     Adjustment[]
+}
+
+model Adjustment {
+  id               Int             @id @default(autoincrement())
+  reconciliationId Int?
+  reconciliation   Reconciliation? @relation(fields: [reconciliationId], references: [id])
+  date             String
+  amount           Int // signed; positive reduces the brother's expected balance
+  reason           String // unrecorded_expense | counting_error | returned_money | other
+  note             String          @default("")
+  createdAt        DateTime        @default(now())
+  deletedAt        DateTime?
+}
+
+model LabourLog {
+  id        Int       @id @default(autoincrement())
+  dateFrom  String
+  dateTo    String
+  stageId   Int?
+  stage     Stage?    @relation(fields: [stageId], references: [id])
+  expenseId Int       @unique
+  expense   Expense   @relation(fields: [expenseId], references: [id])
+  lines     String // JSON: [{ role, count, days, rate }]
+  total     Int
+  note      String    @default("")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model MaterialUsage {
+  id         Int       @id @default(autoincrement())
+  materialId Int
+  material   Material  @relation(fields: [materialId], references: [id])
+  date       String
+  quantity   Float
+  stageId    Int?
+  stage      Stage?    @relation(fields: [stageId], references: [id])
+  note       String    @default("")
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+}
+
+model MaterialCount {
+  id              Int       @id @default(autoincrement())
+  materialId      Int
+  material        Material  @relation(fields: [materialId], references: [id])
+  date            String
+  countedQuantity Float
+  expectedQuantity Float
+  difference      Float // expected - counted; positive means wastage or discrepancy
+  note            String    @default("")
+  createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
+}
+
+model FilterPreset {
+  id        Int      @id @default(autoincrement())
+  name      String
+  page      String
+  query     String
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  entity    String
+  entityId  Int
+  action    String // create | update | delete | restore
+  before    String?
+  after     String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}

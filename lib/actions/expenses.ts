@@ -74,6 +74,10 @@ export const saveExpense = act(async (fd) => {
       const r = await saveReceiptFile(f);
       await prisma.expenseReceipt.create({ data: { expenseId: id, receiptId: r.id } });
     }
+    for (const receiptId of receiptIds) await prisma.expenseReceipt.upsert({
+      where: { expenseId_receiptId: { expenseId: id, receiptId } },
+      create: { expenseId: id, receiptId }, update: {},
+    });
     const after = await prisma.expense.findUnique({ where: { id } });
     const { payments: _p, ...beforeFlat } = before;
     void _p;
@@ -132,16 +136,16 @@ export const addPayment = act(async (fd) => {
 export const attachReceipts = act(async (fd) => {
   const expenseId = reqId(fd, "expenseId", "Expense");
   const uploads = files(fd, "receipts");
-  const existing = optId(fd, "receiptId");
-  if (!uploads.length && !existing) throw new UserError("Choose a photo to attach, or pick one from the inbox.");
+  const existing = fd.getAll("receiptId").map(Number).filter((id) => Number.isSafeInteger(id) && id > 0);
+  if (!uploads.length && !existing.length) throw new UserError("Choose a photo to attach, or pick one from the inbox.");
   for (const f of uploads) {
     const r = await saveReceiptFile(f);
     await prisma.expenseReceipt.create({ data: { expenseId, receiptId: r.id } });
   }
-  if (existing) {
+  for (const receiptId of existing) {
     await prisma.expenseReceipt.upsert({
-      where: { expenseId_receiptId: { expenseId, receiptId: existing } },
-      create: { expenseId, receiptId: existing },
+      where: { expenseId_receiptId: { expenseId, receiptId } },
+      create: { expenseId, receiptId },
       update: {},
     });
   }

@@ -3,8 +3,11 @@ import { prisma } from "./db";
 import { ensureSeed } from "./seed";
 import { getSettings } from "./settings";
 import { RECEIPTS_DIR, TMP_DIR } from "./paths";
+import { isCloud } from "./cloud";
 
 export async function onStart() {
+  // Cloud migrations and seeding run once during deployment, not on cold starts.
+  if (isCloud) return;
   try {
     await fs.mkdir(RECEIPTS_DIR, { recursive: true });
     await fs.mkdir(TMP_DIR, { recursive: true });

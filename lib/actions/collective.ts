@@ -143,6 +143,11 @@ export const saveCollective = act(async (fd) => {
       for (const e of removed) await tx.expense.update({ where: { id: e.id }, data: { deletedAt: now } });
     });
     const after = await prisma.expenseGroup.findUnique({ where: { id }, include: { expenses: { where: { deletedAt: null } } } });
+    const uploadedIds = fd.getAll("receiptId").map(Number).filter((rid) => Number.isSafeInteger(rid) && rid > 0);
+    for (const e of after?.expenses ?? []) for (const receiptId of uploadedIds) await prisma.expenseReceipt.upsert({
+      where: { expenseId_receiptId: { expenseId: e.id, receiptId } },
+      create: { expenseId: e.id, receiptId }, update: {},
+    });
     if (uploads.length && after) {
       for (const f of uploads) {
         const r = await saveReceiptFile(f);

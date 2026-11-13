@@ -9,6 +9,7 @@ import JSZip from "jszip";
 import { DB_FILE, RECEIPTS_DIR, TMP_DIR } from "./paths";
 import { getSettings, setSetting } from "./settings";
 import { UserError } from "./action";
+import { isCloud } from "./cloud";
 
 const APP_ID = "ghar-hisaab";
 
@@ -33,6 +34,7 @@ async function snapshotDb(target: string) {
 }
 
 export async function buildBackupZip(reason = "manual"): Promise<Buffer> {
+  if (isCloud) return (await import("./cloud-backup")).cloudBackupZip(reason);
   await fs.mkdir(TMP_DIR, { recursive: true });
   const snap = path.join(TMP_DIR, `snap-${Date.now()}.db`);
   await snapshotDb(snap);
@@ -51,6 +53,7 @@ export async function buildBackupZip(reason = "manual"): Promise<Buffer> {
 
 /** Writes a backup zip into the configured backup folder and returns its full path. */
 export async function createBackup(reason = "manual", folderOverride?: string): Promise<string> {
+  if (isCloud) return (await import("./cloud-backup")).cloudCreateBackup(reason);
   const settings = await getSettings();
   const folder = folderOverride || settings.backupFolder;
   try {
@@ -66,6 +69,7 @@ export async function createBackup(reason = "manual", folderOverride?: string): 
 }
 
 export async function listBackups() {
+  if (isCloud) return (await import("./cloud-backup")).cloudListBackups();
   const settings = await getSettings();
   const folder = settings.backupFolder;
   if (!existsSync(folder)) return { folder, files: [] as { name: string; size: number; mtime: Date }[] };
@@ -84,11 +88,12 @@ export async function backupFilePath(name: string): Promise<string> {
   const settings = await getSettings();
   const safe = path.basename(name);
   if (!safe.startsWith("ghar-hisaab-backup-") || !safe.endsWith(".zip")) throw new UserError("Not a backup file.");
-  return path.join(settings.backupFolder, safe);
+  return isCloud ? `backups/${safe}` : path.join(settings.backupFolder, safe);
 }
 
 /** Restores from a backup zip. A safety backup of the current data is made first. */
 export async function restoreFromZip(buf: Buffer): Promise<{ safetyBackup: string; tables: number; receipts: number }> {
+  if (isCloud) return (await import("./cloud-backup")).cloudRestore(buf);
   let zip: JSZip;
   try {
     zip = await JSZip.loadAsync(buf);

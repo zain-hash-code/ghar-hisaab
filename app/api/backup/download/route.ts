@@ -3,12 +3,19 @@ import path from "node:path";
 import { isUnlocked } from "@/lib/auth";
 import { backupFilePath, buildBackupZip } from "@/lib/backup";
 import { setSetting } from "@/lib/settings";
+import { createBackup } from "@/lib/backup";
+import { isCloud } from "@/lib/cloud";
+import { signedDownload } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   if (!(await isUnlocked())) return new Response("Locked", { status: 401 });
   const name = new URL(req.url).searchParams.get("file");
+  if (isCloud) {
+    const file = name ? await backupFilePath(name) : `backups/${await createBackup("download")}`;
+    return Response.redirect(await signedDownload(file, path.basename(file)), 302);
+  }
   let buf: Buffer;
   let fileName: string;
   if (name) {

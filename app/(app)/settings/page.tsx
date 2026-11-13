@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isCloud } from "@/lib/cloud";
 import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { DATA_DIR } from "@/lib/paths";
@@ -21,7 +22,7 @@ export default async function SettingsPage() {
     <div>
       <PageHeader
         title="Settings"
-        subtitle={`All data is stored on this laptop in ${DATA_DIR}`}
+        subtitle={isCloud ? "Records and receipts are stored privately in the cloud." : `All data is stored on this laptop in ${DATA_DIR}`}
         actions={
           <>
             <Link href="/settings/categories" className={btn}>
@@ -86,12 +87,12 @@ export default async function SettingsPage() {
             <Field label="Default mazdoor daily rate">
               <AmountInput name="defaultMazdoorRate" defaultValue={s.defaultMazdoorRate} />
             </Field>
-            <Field label="Backup folder" className="sm:col-span-2" hint="For example an external drive like E:\GharBackups. Leave empty for the default.">
+            {!isCloud ? <><Field label="Backup folder" className="sm:col-span-2" hint="For example an external drive like E:\GharBackups. Leave empty for the default.">
               <input name="backupFolder" defaultValue={s.backupFolder} className={inputCls} />
             </Field>
             <label className="flex items-center gap-2 sm:col-span-2">
               <input type="checkbox" name="autoBackupOnStart" defaultChecked={s.autoBackupOnStart} /> Back up automatically every time the app starts
-            </label>
+            </label></> : null}
             <label className="flex items-center gap-2 sm:col-span-2">
               <input type="checkbox" name="shortAmounts" defaultChecked={s.shortAmounts} /> Show dashboard totals in lakh and crore (Rs 12.5 Lakh)
             </label>
@@ -122,6 +123,7 @@ export default async function SettingsPage() {
           </ActionForm>
         </Card>
 
+        {isCloud ? <Card title="Access password"><p>Cloud access is protected by your deployment password. Contact the owner to change it.</p></Card> : (
         <Card title="PIN lock">
           <p className="mb-3 text-ink-2">{s.pinHash ? "A PIN is set. The app asks for it each time the browser is reopened." : "Optional. Ask for a PIN before showing any data."}</p>
           <ActionForm action={setPin} className="grid gap-3 sm:grid-cols-3" testId="pin-form">
@@ -153,6 +155,7 @@ export default async function SettingsPage() {
             </ActionForm>
           ) : null}
         </Card>
+        )}
       </div>
     </div>
   );

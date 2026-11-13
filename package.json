@@ -2,17 +2,21 @@
   "name": "ghar-hisaab",
   "version": "1.0.0",
   "private": true,
+  "engines": { "node": "24.x" },
   "description": "Local home construction expense tracker",
   "scripts": {
     "db:migrate": "node scripts/db.mjs deploy",
     "db:dev": "node scripts/db.mjs dev",
     "predev": "node scripts/db.mjs deploy",
     "dev": "next dev -p 3000 -H 127.0.0.1",
-    "build": "prisma generate && next build",
+    "build": "node scripts/prisma-generate.mjs && next build",
+    "db:generate": "node scripts/prisma-generate.mjs",
+    "build:cloud": "node scripts/prisma-generate.mjs && tsx scripts/cloud-deploy.ts && next build",
     "prestart": "node scripts/db.mjs deploy",
     "start": "next start -p 3000 -H 127.0.0.1",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:cloud": "node scripts/test-cloud.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -26,6 +30,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16",
+    "@electric-sql/pglite-socket": "^0.2.19",
     "@playwright/test": "1.64.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "24.19.2",
@@ -33,12 +39,14 @@
     "@types/react-dom": "19.3.0",
     "prisma": "6.19.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "5.9.3",
     "vitest": "5.0.5"
   },
   "allowScripts": {
     "@prisma/client@6.19.3": true,
     "prisma@6.19.3": true,
-    "@prisma/engines@6.19.3": true
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true
   }
 }

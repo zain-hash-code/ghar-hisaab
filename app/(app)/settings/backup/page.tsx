@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isCloud } from "@/lib/cloud";
 import { listBackups } from "@/lib/backup";
 import { getSettings } from "@/lib/settings";
 import { fmtDateTime } from "@/lib/dates";
@@ -29,12 +30,12 @@ export default async function BackupPage() {
         <Card title="Back up now">
           <p className="mb-3 text-ink-2">Creates one zip with the database and every receipt photo.</p>
           <ActionForm action={backupNow} reset={false} className="space-y-3" testId="backup-form">
-            <Field label="Save to folder" hint="Change the default folder in Settings, Preferences.">
+            {!isCloud ? <Field label="Save to folder" hint="Change the default folder in Settings, Preferences.">
               <input name="folder" defaultValue={folder} className={inputCls} data-testid="backup-folder" />
-            </Field>
+            </Field> : null}
             <div className="flex flex-wrap gap-2">
               <button type="submit" className={btnPrimary} data-testid="backup-now">
-                Back up to folder
+                {isCloud ? "Back up to cloud" : "Back up to folder"}
               </button>
               <a href="/api/backup/download" className={btn} data-testid="backup-download">
                 Download backup zip
@@ -55,7 +56,7 @@ export default async function BackupPage() {
           </ActionForm>
         </Card>
       </div>
-      <Card title={`Backups in ${folder}`} pad={false} testId="backup-list">
+      <Card title={isCloud ? "Cloud backups" : `Backups in ${folder}`} pad={false} testId="backup-list">
         {files.length ? (
           <div className="table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className={tableCls}>
             <thead>
@@ -93,7 +94,7 @@ export default async function BackupPage() {
             </tbody>
           </table></div>
         ) : (
-          <p className="p-4 text-ink-2">No backups in this folder yet.</p>
+          <p className="p-4 text-ink-2">No backups saved yet.</p>
         )}
       </Card>
     </div>

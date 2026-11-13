@@ -5,7 +5,8 @@ import { act, UserError } from "../action";
 import { audit } from "../audit";
 import { amount, bool, optDate, optId, reqId, reqStr, str } from "../form";
 import { getSettings, setSetting } from "../settings";
-import { hashPin, isUnlocked, unlockToken, UNLOCK_COOKIE, verifyPin } from "../auth";
+import { getLockHash, hashPin, isUnlocked, unlockToken, UNLOCK_COOKIE, verifyPin } from "../auth";
+import { isCloud } from "../cloud";
 
 export const saveProject = act(async (fd) => {
   const before = await prisma.project.findUniqueOrThrow({ where: { id: 1 } });
@@ -90,14 +91,17 @@ export const savePreferences = act(async (fd) => {
   await setSetting("backupReminderDays", String(backup));
   await setSetting("defaultMistriRate", String(amount(fd, "defaultMistriRate", "Mistri rate", { allowZero: true })));
   await setSetting("defaultMazdoorRate", String(amount(fd, "defaultMazdoorRate", "Mazdoor rate", { allowZero: true })));
-  await setSetting("backupFolder", str(fd, "backupFolder"));
-  await setSetting("autoBackupOnStart", bool(fd, "autoBackupOnStart") ? "true" : "false");
+  if (!isCloud) {
+    await setSetting("backupFolder", str(fd, "backupFolder"));
+    await setSetting("autoBackupOnStart", bool(fd, "autoBackupOnStart") ? "true" : "false");
+  }
   await setSetting("shortAmounts", bool(fd, "shortAmounts") ? "true" : "false");
   await setSetting("showUrdu", bool(fd, "showUrdu") ? "true" : "false");
   return { message: "Preferences saved." };
 });
 
 export const setPin = act(async (fd) => {
+  if (isCloud) throw new UserError("Cloud access is managed by the deployment password.");
   const pin = str(fd, "pin");
   if (!/^\d{4,8}$/.test(pin)) throw new UserError("PIN must be 4 to 8 digits.");
   if (pin !== str(fd, "confirm")) throw new UserError("The two PINs do not match.");
@@ -110,6 +114,7 @@ export const setPin = act(async (fd) => {
 });
 
 export const clearPin = act(async (fd) => {
+  if (isCloud) throw new UserError("Cloud access cannot be disabled.");
   const s = await getSettings();
   if (s.pinHash && !verifyPin(str(fd, "current"), s.pinHash)) throw new UserError("Current PIN is wrong.");
   await setSetting("pinHash", "");
@@ -119,11 +124,12 @@ export const clearPin = act(async (fd) => {
 
 export const unlock = act(
   async (fd) => {
-    const s = await getSettings();
-    if (!s.pinHash) return { redirect: "/" };
-    if (!verifyPin(str(fd, "pin"), s.pinHash)) throw new UserError("Wrong PIN.");
-    (await cookies()).set(UNLOCK_COOKIE, unlockToken(s.pinHash), { httpOnly: true, sameSite: "strict", path: "/" });
-    return { redirect: str(fd, "next") || "/" };
+    const hash = await getLockHash();
+    if (!hash) return { redirect: "/" };
+    if (!verifyPin(str(fd, "pin"), hash)) throw new UserError(isCloud ? "Wrong password." : "Wrong PIN.");
+    (await cookies()).set(UNLOCK_COOKIE, unlockToken(hash), { httpOnly: true, secure: process.env.VERCEL === "1", sameSite: "strict", path: "/" });
+    const next = str(fd, "next");
+    return { redirect: next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/" };
   },
   { skipLock: true },
 );

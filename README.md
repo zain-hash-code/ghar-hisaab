@@ -63,3 +63,5 @@ data/           your database and receipts (not part of the code)
 ```
 
 Built with Next.js 16, React 19, Prisma 6 on SQLite, Tailwind CSS 4 and Recharts.
+
+For the Vercel + Supabase version, see [Cloud deployment](CLOUD_DEPLOYMENT.md).

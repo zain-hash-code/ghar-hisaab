@@ -6,13 +6,16 @@ import { saveReceiptFile } from "../receipts";
 
 export const uploadReceipts = act(async (fd) => {
   const uploads = files(fd, "receipts");
-  if (!uploads.length) throw new UserError("Choose or paste at least one photo.");
+  const ids = fd.getAll("receiptId").map(Number).filter((id) => Number.isSafeInteger(id) && id > 0);
+  if (!uploads.length && !ids.length) throw new UserError("Choose or paste at least one photo.");
   const note = str(fd, "note");
+  if (ids.length) await prisma.receipt.updateMany({ where: { id: { in: ids }, deletedAt: null }, data: { note } });
   for (const f of uploads) {
     const r = await saveReceiptFile(f);
     if (note) await prisma.receipt.update({ where: { id: r.id }, data: { note } });
   }
-  return { message: `${uploads.length} receipt${uploads.length > 1 ? "s" : ""} added to the inbox.` };
+  const total = uploads.length + ids.length;
+  return { message: `${total} receipt${total > 1 ? "s" : ""} added to the inbox.` };
 });
 
 export const linkReceipt = act(async (fd) => {

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { ActionResult, ServerAction } from "@/lib/action";
+import { prepareCloudUploads } from "./cloud-upload";
 
 export function toast(message: string, tone: "ok" | "error" = "ok") {
   window.dispatchEvent(new CustomEvent("app-toast", { detail: { message, tone } }));
@@ -51,6 +52,7 @@ export function ActionForm({ action, children, className, reset = true, cancelHr
         const fd = sub && sub.getAttribute("type") !== "button" ? new FormData(e.currentTarget, sub) : new FormData(e.currentTarget);
         startTransition(async () => {
           try {
+            await prepareCloudUploads(fd);
             handle(await action(null, fd));
           } catch (err) {
             setError(err instanceof Error ? err.message : "Could not reach the app. Is it still running?");

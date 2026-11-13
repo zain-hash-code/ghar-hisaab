@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "./db";
+import { cloudEnv, isCloud } from "./cloud";
 
 export const UNLOCK_COOKIE = "gh_unlock";
 
@@ -22,17 +23,18 @@ export function unlockToken(stored: string): string {
   return crypto.createHmac("sha256", stored).update("unlocked").digest("hex");
 }
 
-async function pinHash(): Promise<string> {
+export async function getLockHash(): Promise<string> {
+  if (isCloud) return cloudEnv("APP_PASSWORD_HASH");
   const row = await prisma.setting.findUnique({ where: { key: "pinHash" } });
   return row?.value ?? "";
 }
 
 export async function isPinEnabled(): Promise<boolean> {
-  return (await pinHash()) !== "";
+  return (await getLockHash()) !== "";
 }
 
 export async function isUnlocked(): Promise<boolean> {
-  const stored = await pinHash();
+  const stored = await getLockHash();
   if (!stored) return true;
   const c = (await cookies()).get(UNLOCK_COOKIE)?.value;
   return c === unlockToken(stored);
