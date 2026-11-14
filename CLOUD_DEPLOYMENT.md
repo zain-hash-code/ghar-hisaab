@@ -61,3 +61,20 @@ desktop mode. `npm run test:e2e` then runs the desktop and responsive layout sui
 
 Live Supabase storage and the Vercel deployment still need a smoke test after the
 account connections and production environment variables have been configured.
+
+## Current deployment
+
+- Production URL: https://ghar-hisaab-seven.vercel.app
+- Vercel project: `ghar-hisaab` in `zainarithmiks-8075` (Hobby).
+- Supabase project: `kpxyhyswgkjitjvrqnxo` in Mumbai (`ap-south-1`).
+- Functions run in Mumbai (`bom1`), alongside the database.
+- Production credentials are stored as Vercel environment variables.
+- The app password is in the ignored `artifacts/cloud-access.json` file.
+- Deployment is performed through Vercel CLI. Automatic GitHub deployments need
+  the owner to connect their GitHub account to Vercel first.
+
+Live verification passed for password login/logout, a temporary fund entry, a
+6 MB direct receipt upload and private download, cloud backup save/download, and
+20 phone-sized pages with no page overflow. Temporary fund and receipt probes were
+permanently removed after verification. All 25 application tables have RLS enabled
+and the storage bucket is private.
