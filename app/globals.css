@@ -4,71 +4,71 @@
 
 :root {
   color-scheme: light;
-  --page: #f6f6f3;
-  --surface: #fcfcfb;
-  --surface-2: #f0efec;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #898781;
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.1);
-  --accent: #2a78d6;
-  --accent-ink: #1c5cab;
-  --accent-soft: #cde2fb;
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --good: #0ca30c;
-  --good-ink: #006300;
-  --warning: #fab219;
-  --warning-ink: #8a5a00;
-  --serious: #ec835a;
-  --critical: #d03b3b;
-  --critical-ink: #b42323;
+  --page: #f7f6f2;
+  --surface: #ffffff;
+  --surface-2: #efede7;
+  --ink: #12161c;
+  --ink-2: #4b5563;
+  --muted: #78716c;
+  --grid: #e4e1d8;
+  --axis: #c4bfb2;
+  --border: rgba(18, 22, 28, 0.1);
+  --accent: #2563eb;
+  --accent-ink: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --series-1: #2563eb;
+  --series-2: #e05a2b;
+  --good: #059669;
+  --good-ink: #047857;
+  --warning: #d97706;
+  --warning-ink: #b45309;
+  --serious: #ea580c;
+  --critical: #dc2626;
+  --critical-ink: #b91c1c;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --surface-2: #242422;
-    --ink: #f0efec;
-    --ink-2: #c3c2b7;
-    --muted: #898781;
-    --grid: #2c2c2a;
-    --axis: #383835;
+    --page: #0b0f17;
+    --surface: #131924;
+    --surface-2: #1c2433;
+    --ink: #f1f5f9;
+    --ink-2: #cbd5e1;
+    --muted: #94a3b8;
+    --grid: #273042;
+    --axis: #3b465c;
     --border: rgba(255, 255, 255, 0.1);
-    --accent: #3987e5;
-    --accent-ink: #86b6ef;
-    --accent-soft: #184f95;
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --good-ink: #0ca30c;
-    --warning-ink: #fab219;
-    --critical-ink: #e66767;
+    --accent: #3b82f6;
+    --accent-ink: #93c5fd;
+    --accent-soft: rgba(59, 130, 246, 0.2);
+    --series-1: #60a5fa;
+    --series-2: #f97316;
+    --good-ink: #34d399;
+    --warning-ink: #fbbf24;
+    --critical-ink: #f87171;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0d0d0d;
-  --surface: #1a1a19;
-  --surface-2: #242422;
-  --ink: #f0efec;
-  --ink-2: #c3c2b7;
-  --muted: #898781;
-  --grid: #2c2c2a;
-  --axis: #383835;
+  --page: #0b0f17;
+  --surface: #131924;
+  --surface-2: #1c2433;
+  --ink: #f1f5f9;
+  --ink-2: #cbd5e1;
+  --muted: #94a3b8;
+  --grid: #273042;
+  --axis: #3b465c;
   --border: rgba(255, 255, 255, 0.1);
-  --accent: #3987e5;
-  --accent-ink: #86b6ef;
-  --accent-soft: #184f95;
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --good-ink: #0ca30c;
-  --warning-ink: #fab219;
-  --critical-ink: #e66767;
+  --accent: #3b82f6;
+  --accent-ink: #93c5fd;
+  --accent-soft: rgba(59, 130, 246, 0.2);
+  --series-1: #60a5fa;
+  --series-2: #f97316;
+  --good-ink: #34d399;
+  --warning-ink: #fbbf24;
+  --critical-ink: #f87171;
 }
 
 @theme inline {
@@ -90,7 +90,7 @@
   --color-serious: var(--serious);
   --color-critical: var(--critical);
   --color-critical-ink: var(--critical-ink);
-  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 html,
@@ -102,6 +102,8 @@ body {
 body {
   font-family: var(--font-sans);
   font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 .num {
@@ -189,10 +191,11 @@ textarea {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     padding: 12px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 12px;
+    background: var(--surface);
   }
 
   .mobile-entry-table td {
@@ -206,9 +209,11 @@ textarea {
     content: attr(data-label);
     display: block;
     margin-bottom: 4px;
-    color: var(--ink-2);
-    font-size: 12px;
-    font-weight: 500;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
 
   .mobile-entry-table td.entry-wide {
@@ -232,7 +237,74 @@ textarea {
   .mobile-entry-table td[data-label="Remove"] button {
     min-width: 44px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 8px;
+  }
+
+  /* Responsive mobile cards for read-only / list tables (zero horizontal scroll) */
+  .mobile-cards,
+  .mobile-cards thead,
+  .mobile-cards tbody,
+  .mobile-cards tfoot {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .mobile-cards thead {
+    display: none;
+  }
+
+  .mobile-cards tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .mobile-cards tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .mobile-cards tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+  }
+
+  .mobile-cards tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .mobile-cards tbody td.card-span {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-cards tfoot tr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .mobile-cards tfoot td {
+    display: block;
+    padding: 0 !important;
   }
 }
 

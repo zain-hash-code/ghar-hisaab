@@ -9,6 +9,7 @@ import { ActionButton, ActionForm } from "@/components/ActionForm";
 import { AmountInput, ReceiptInput } from "@/components/inputs";
 import { DeleteButton } from "@/components/DeleteButton";
 import { History } from "@/components/History";
+import { ReceiptListIcon } from "@/components/icons";
 import { Badge, btn, btnPrimary, Card, Field, inputCls, LinkButton, PageHeader, StatusBadge, tableCls, td, tdR, th, thR } from "@/components/ui";
 import { addPayment, attachReceipts, detachReceipt } from "@/lib/actions/expenses";
 
@@ -61,7 +62,7 @@ export default async function ExpenseDetail({ params }: { params: Promise<{ id: 
         title={e.description}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-xl font-semibold text-ink num" data-testid="exp-detail-amount">
+            <span className="text-xl font-bold text-ink num" data-testid="exp-detail-amount">
               {pkr(e.amount)}
             </span>
             <StatusBadge status={e.paymentStatus} />
@@ -85,66 +86,74 @@ export default async function ExpenseDetail({ params }: { params: Promise<{ id: 
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Details">
-          <dl className="grid grid-cols-[120px_1fr] gap-y-2 text-sm">
+          <dl className="grid grid-cols-[120px_1fr] gap-y-2.5 text-sm">
             {rows.map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-muted">{k}</dt>
-                <dd>{v}</dd>
+                <dd className="min-w-0 font-medium text-ink">{v}</dd>
               </div>
             ))}
           </dl>
         </Card>
 
         <Card title="Payments" testId="payments-card">
-          <div className="mb-3 grid grid-cols-3 gap-2 text-center text-sm">
-            <div className="rounded-md bg-surface-2 p-2">
-              <div className="text-xs text-muted">Total</div>
-              <div className="font-semibold num">{pkr(e.amount)}</div>
+          <div className="mb-4 grid grid-cols-1 gap-2.5 text-center text-sm sm:grid-cols-3">
+            <div className="rounded-lg border border-line border-l-4 border-l-accent bg-surface-2/50 p-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Total</div>
+              <div className="mt-0.5 font-bold text-ink num">{pkr(e.amount)}</div>
             </div>
-            <div className="rounded-md bg-surface-2 p-2">
-              <div className="text-xs text-muted">Paid</div>
-              <div className="font-semibold num" data-testid="exp-paid">
+            <div className="rounded-lg border border-line border-l-4 border-l-good bg-surface-2/50 p-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Paid</div>
+              <div className="mt-0.5 font-bold text-good-ink num" data-testid="exp-paid">
                 {pkr(e.paid)}
               </div>
             </div>
-            <div className="rounded-md bg-surface-2 p-2">
-              <div className="text-xs text-muted">Remaining</div>
-              <div className={`font-semibold num ${e.remaining ? "text-critical-ink" : ""}`} data-testid="exp-remaining">
+            <div className={`rounded-lg border border-line border-l-4 ${e.remaining ? "border-l-critical" : "border-l-good"} bg-surface-2/50 p-2.5`}>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Remaining</div>
+              <div className={`mt-0.5 font-bold num ${e.remaining ? "text-critical-ink" : "text-ink"}`} data-testid="exp-remaining">
                 {pkr(e.remaining)}
               </div>
             </div>
           </div>
           {e.payments.length ? (
-            <div className="table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className={tableCls}>
-              <thead>
-                <tr>
-                  <th className={th}>Date</th>
-                  <th className={thR}>Amount</th>
-                  <th className={th}>Method</th>
-                  <th className={th}>By</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {e.payments.map((p) => (
-                  <tr key={p.id}>
-                    <td className={td}>{fmtDate(p.date)}</td>
-                    <td className={tdR}>{pkr(p.amount)}</td>
-                    <td className={td}>
-                      {p.method}
-                      {p.note ? <div className="text-xs text-muted">{p.note}</div> : null}
-                    </td>
-                    <td className={td + " text-xs"}>{p.paidBy === "owner" ? "Me" : "Brother"}</td>
-                    <td className={td + " text-right"}>{!deleted ? <DeleteButton entity="payment" id={p.id} label="Remove" confirm="Remove payment?" /> : null}</td>
+            <div className="table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}>
+              <table className={`${tableCls} mobile-cards`}>
+                <thead>
+                  <tr>
+                    <th className={th}>Date</th>
+                    <th className={thR}>Amount</th>
+                    <th className={th}>Method</th>
+                    <th className={th}>By</th>
+                    <th />
                   </tr>
-                ))}
-              </tbody>
-            </table></div>
+                </thead>
+                <tbody>
+                  {e.payments.map((p) => (
+                    <tr key={p.id}>
+                      <td className={td + " whitespace-nowrap"} data-label="Date">
+                        {fmtDate(p.date)}
+                      </td>
+                      <td className={tdR + " font-semibold"} data-label="Amount">
+                        {pkr(p.amount)}
+                      </td>
+                      <td className={td} data-label="Method">
+                        {p.method}
+                        {p.note ? <div className="text-xs text-muted">{p.note}</div> : null}
+                      </td>
+                      <td className={td + " text-xs"} data-label="By">
+                        {p.paidBy === "owner" ? "Me" : "Brother"}
+                      </td>
+                      <td className={td + " text-right card-span"}>{!deleted ? <DeleteButton entity="payment" id={p.id} label="Remove" confirm="Remove payment?" /> : null}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <p className="text-ink-2">No payments yet. This is udhaar.</p>
+            <p className="text-sm text-ink-2">No payments yet. This is udhaar.</p>
           )}
           {e.remaining > 0 && !deleted ? (
-            <ActionForm action={addPayment} className="mt-4 grid items-start gap-2 border-t border-line pt-4 sm:grid-cols-2" testId="add-payment-form">
+            <ActionForm action={addPayment} className="mt-4 grid items-start gap-2.5 border-t border-line pt-4 sm:grid-cols-2" testId="add-payment-form">
               <input type="hidden" name="expenseId" value={e.id} />
               <Field label="Date">
                 <input type="date" name="date" defaultValue={today()} className={inputCls} required />
@@ -181,16 +190,19 @@ export default async function ExpenseDetail({ params }: { params: Promise<{ id: 
           {e.receipts.length ? (
             <div className="mb-4 flex flex-wrap gap-3">
               {e.receipts.map(({ receipt: r }) => (
-                <div key={r.id} className="w-40">
+                <div key={r.id} className="w-40 max-w-full">
                   <a href={`/api/receipts/${r.id}`} target="_blank" rel="noreferrer" title="Open full size">
                     {r.mimeType.startsWith("image/") ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={`/api/receipts/${r.id}`} alt={r.originalName} className="h-32 w-40 rounded border border-line object-cover" />
+                      <img src={`/api/receipts/${r.id}`} alt={r.originalName} className="h-32 w-40 rounded-lg border border-line object-cover" />
                     ) : (
-                      <div className="flex h-32 w-40 items-center justify-center rounded border border-line bg-surface-2 text-sm">PDF</div>
+                      <div className="flex h-32 w-40 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-surface-2 text-xs font-semibold text-muted">
+                        <ReceiptListIcon size={24} />
+                        <span>PDF</span>
+                      </div>
                     )}
                   </a>
-                  <div className="mt-1 flex items-center justify-between gap-1">
+                  <div className="mt-1.5 flex items-center justify-between gap-1">
                     <span className="truncate text-xs text-muted">{r.originalName}</span>
                     {!deleted ? (
                       <ActionButton action={detachReceipt} fields={{ expenseId: e.id, receiptId: r.id }} className="text-xs text-ink-2 hover:text-critical-ink">
