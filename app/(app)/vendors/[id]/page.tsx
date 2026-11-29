@@ -7,7 +7,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { DeleteButton } from "@/components/DeleteButton";
 import { History } from "@/components/History";
 import { PrintButton } from "@/components/Shell";
-import { btnPrimary, Card, Field, inputCls, LinkButton, PageHeader, Stat, tableCls, td, tdR, th, thR } from "@/components/ui";
+import { btnGhost, btnPrimary, Card, Field, inputCls, LinkButton, PageHeader, Stat, tableCls, td, tdR, th, thR } from "@/components/ui";
 import { saveVendor } from "@/lib/actions/people";
 
 export default async function VendorPage({ params }: { params: Promise<{ id: string }> }) {
@@ -22,7 +22,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
         subtitle={[v.supplies, v.phone, v.location, v.deletedAt ? "In Trash" : ""].filter(Boolean).join(" · ")}
         actions={
           <>
-            <Link href="/vendors" className="text-ink-2 hover:underline">
+            <Link href="/vendors" className={btnGhost}>
               All vendors
             </Link>
             <LinkButton href={`/expenses?vendor=${v.id}`}>View expenses</LinkButton>
@@ -33,12 +33,12 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
       />
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
         <Stat label="Total purchased" value={pkr(s.purchased)} />
-        <Stat label="Total paid" value={pkr(s.paid)} />
-        <Stat label="Owed" value={pkr(s.owed)} tone={s.owed ? "warn" : undefined} testId="vendor-owed" />
+        <Stat label="Total paid" value={pkr(s.paid)} accent="good" />
+        <Stat label="Owed" value={pkr(s.owed)} tone={s.owed ? "warn" : undefined} accent={s.owed ? "warn" : "good"} testId="vendor-owed" />
       </div>
       <Card title="Statement" pad={false} className="mb-5" testId="vendor-statement">
-        <div className="overflow-x-auto">
-          <div className="table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className={tableCls}>
+        <div className="table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}>
+          <table className={`${tableCls} mobile-cards`}>
             <thead>
               <tr>
                 <th className={th}>Date</th>
@@ -51,26 +51,34 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
             <tbody>
               {s.lines.map((l, i) => (
                 <tr key={i}>
-                  <td className={td}>{fmtDate(l.date)}</td>
-                  <td className={td}>
-                    <Link href={`/expenses/${l.expenseId}`} className="hover:underline">
+                  <td className={`${td} whitespace-nowrap`} data-label="Date">
+                    {fmtDate(l.date)}
+                  </td>
+                  <td className={`${td} card-span`} data-label="Entry">
+                    <Link href={`/expenses/${l.expenseId}`} className="font-medium hover:text-accent-ink hover:underline">
                       {l.text}
                     </Link>
                   </td>
-                  <td className={tdR}>{l.debit ? pkr(l.debit) : ""}</td>
-                  <td className={tdR}>{l.credit ? pkr(l.credit) : ""}</td>
-                  <td className={tdR + " font-medium"}>{pkr(l.balance ?? 0)}</td>
+                  <td className={tdR} data-label="Purchase">
+                    {l.debit ? pkr(l.debit) : <span className="text-muted">—</span>}
+                  </td>
+                  <td className={tdR} data-label="Payment">
+                    {l.credit ? pkr(l.credit) : <span className="text-muted">—</span>}
+                  </td>
+                  <td className={`${tdR} card-span font-semibold`} data-label="Balance owed">
+                    {pkr(l.balance ?? 0)}
+                  </td>
                 </tr>
               ))}
               {!s.lines.length ? (
                 <tr>
-                  <td className={td + " text-ink-2"} colSpan={5}>
+                  <td className={`${td} card-span text-ink-2`} colSpan={5}>
                     No purchases yet.
                   </td>
                 </tr>
               ) : null}
             </tbody>
-          </table></div>
+          </table>
         </div>
       </Card>
       <div className="no-print grid gap-5 lg:grid-cols-2">
@@ -92,8 +100,8 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
             <Field label="Note" className="sm:col-span-2">
               <input name="note" defaultValue={v.note} className={inputCls} />
             </Field>
-            <div>
-              <button type="submit" className={btnPrimary}>
+            <div className="sm:col-span-2">
+              <button type="submit" className={`${btnPrimary} w-full sm:w-auto`}>
                 Save
               </button>
             </div>

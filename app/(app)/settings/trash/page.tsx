@@ -4,7 +4,7 @@ import { pkr } from "@/lib/format";
 import { fmtDate, fmtDateTime } from "@/lib/dates";
 import type { Entity } from "@/lib/entities";
 import { ActionButton } from "@/components/ActionForm";
-import { Card, Empty, PageHeader, tableCls, td, tdR, th, thR } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, tableCls, td, tdR, th, thR } from "@/components/ui";
 import { emptyTrash, purge, restore } from "@/lib/actions/trash";
 
 type Row = { entity: Entity; kind: string; id: number; title: string; date?: string; amount?: number; deletedAt: Date };
@@ -57,59 +57,88 @@ export default async function TrashPage() {
     ...stages.map((x) => ({ entity: "stage" as const, kind: "Stage", id: x.id, title: x.name, deletedAt: x.deletedAt! })),
   ].sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());
 
+  const tabCls = (active: boolean) =>
+    `inline-flex items-center rounded-lg px-3 py-2 text-sm transition-colors sm:rounded-b-none sm:rounded-t-lg sm:border-b-2 ${
+      active
+        ? "bg-accent-soft/75 font-semibold text-accent-ink sm:border-accent sm:bg-transparent"
+        : "text-ink-2 hover:bg-surface-2 hover:text-ink sm:border-transparent"
+    }`;
+
   return (
     <div className="max-w-5xl">
       <PageHeader
         title="Trash"
         subtitle="Deleted items can be restored. Deleting permanently cannot be undone."
         actions={
-          <>
-            <Link href="/settings" className="text-ink-2 hover:underline">
-              Back to settings
-            </Link>
-            {rows.length ? (
-              <ActionButton action={emptyTrash} fields={{}} confirm="Delete everything in Trash forever?" className="rounded-md border border-critical px-3 py-1.5 text-critical-ink hover:bg-critical/10" testId="empty-trash">
-                Empty trash
-              </ActionButton>
-            ) : null}
-          </>
+          rows.length ? (
+            <ActionButton action={emptyTrash} fields={{}} confirm="Delete everything in Trash forever?" className="rounded-lg border border-critical px-3 py-1.5 text-sm font-semibold text-critical-ink hover:bg-critical/10" testId="empty-trash">
+              Empty trash
+            </ActionButton>
+          ) : null
         }
       />
+      <nav aria-label="Settings sections" className="no-print mb-5 flex flex-wrap gap-1.5 border-b border-line pb-2 sm:gap-1 sm:pb-0">
+        <Link href="/settings" className={tabCls(false)}>
+          General
+        </Link>
+        <Link href="/settings/categories" className={tabCls(false)}>
+          Categories
+        </Link>
+        <Link href="/settings/backup" className={tabCls(false)} data-testid="goto-backup">
+          Backup and restore
+        </Link>
+        <Link href="/settings/trash" className={tabCls(true)} aria-current="page" data-testid="goto-trash">
+          Trash
+        </Link>
+      </nav>
+
       <Card pad={false}>
         {rows.length ? (
-          <div className="table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className={tableCls} data-testid="trash-table">
-            <thead>
-              <tr>
-                <th className={th}>Type</th>
-                <th className={th}>Item</th>
-                <th className={th}>Date</th>
-                <th className={thR}>Amount</th>
-                <th className={th}>Deleted</th>
-                <th className={th} />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={`${r.entity}-${r.id}`} data-testid={`trash-${r.entity}-${r.id}`}>
-                  <td className={td}>{r.kind}</td>
-                  <td className={td}>{r.title}</td>
-                  <td className={td}>{r.date ? fmtDate(r.date) : ""}</td>
-                  <td className={tdR}>{r.amount !== undefined ? pkr(r.amount) : ""}</td>
-                  <td className={td + " text-xs text-muted"}>{fmtDateTime(r.deletedAt)}</td>
-                  <td className={td + " whitespace-nowrap text-right"}>
-                    <span className="inline-flex items-center gap-1">
-                      <ActionButton action={restore} fields={{ entity: r.entity, id: r.id }} className="rounded px-2 py-1 text-xs text-accent-ink hover:bg-surface-2" testId={`restore-${r.entity}-${r.id}`}>
-                        Restore
-                      </ActionButton>
-                      <ActionButton action={purge} fields={{ entity: r.entity, id: r.id }} confirm="Delete forever?" className="rounded px-2 py-1 text-xs text-critical-ink hover:bg-critical/10" testId={`purge-${r.entity}-${r.id}`}>
-                        Delete forever
-                      </ActionButton>
-                    </span>
-                  </td>
+          <div className="table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}>
+            <table className={`${tableCls} mobile-cards`} data-testid="trash-table">
+              <thead>
+                <tr>
+                  <th className={th}>Item</th>
+                  <th className={th}>Type</th>
+                  <th className={th}>Date</th>
+                  <th className={thR}>Amount</th>
+                  <th className={th}>Deleted</th>
+                  <th className={th} />
                 </tr>
-              ))}
-            </tbody>
-          </table></div>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={`${r.entity}-${r.id}`} data-testid={`trash-${r.entity}-${r.id}`}>
+                    <td className={`${td} card-span font-medium`} data-label="Item">
+                      {r.title}
+                    </td>
+                    <td className={td} data-label="Type">
+                      <Badge>{r.kind}</Badge>
+                    </td>
+                    <td className={td} data-label="Date">
+                      {r.date ? fmtDate(r.date) : <span className="text-muted">—</span>}
+                    </td>
+                    <td className={tdR} data-label="Amount">
+                      {r.amount !== undefined ? pkr(r.amount) : <span className="text-muted">—</span>}
+                    </td>
+                    <td className={`${td} text-xs text-muted`} data-label="Deleted">
+                      {fmtDateTime(r.deletedAt)}
+                    </td>
+                    <td className={`${td} card-span whitespace-nowrap md:text-right`} data-label="Actions">
+                      <span className="inline-flex flex-wrap items-center gap-2 md:justify-end">
+                        <ActionButton action={restore} fields={{ entity: r.entity, id: r.id }} className="rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-accent-ink hover:bg-surface-2 md:border-0" testId={`restore-${r.entity}-${r.id}`}>
+                          Restore
+                        </ActionButton>
+                        <ActionButton action={purge} fields={{ entity: r.entity, id: r.id }} confirm="Delete forever?" className="rounded-lg border border-critical/30 px-2.5 py-1 text-xs font-medium text-critical-ink hover:bg-critical/10 md:border-0" testId={`purge-${r.entity}-${r.id}`}>
+                          Delete forever
+                        </ActionButton>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div className="p-4">
             <Empty>Trash is empty.</Empty>
