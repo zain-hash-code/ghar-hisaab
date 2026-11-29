@@ -30,9 +30,15 @@ export default async function FundsPage({ searchParams }: { searchParams: Search
     <div>
       <PageHeader title="Funds given to brother" subtitle="Every handover of money, with a running total." />
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
-        <Stat label="Total given" value={pkr(balance.given)} testId="funds-total" />
-        <Stat label="Spent by brother" value={pkr(balance.brotherPaid)} sub="Payments he made from this cash" />
-        <Stat label="Cash with brother now" value={pkr(balance.expected)} tone={balance.expected < 0 ? "bad" : undefined} sub={balance.adjustments ? `After ${pkr(balance.adjustments)} of adjustments` : undefined} />
+        <Stat label="Total given" value={pkr(balance.given)} accent="info" testId="funds-total" />
+        <Stat label="Spent by brother" value={pkr(balance.brotherPaid)} accent="warn" sub="Payments he made from this cash" />
+        <Stat
+          label="Cash with brother now"
+          value={pkr(balance.expected)}
+          accent={balance.expected < 0 ? "bad" : "good"}
+          tone={balance.expected < 0 ? "bad" : undefined}
+          sub={balance.adjustments ? `After ${pkr(balance.adjustments)} of adjustments` : undefined}
+        />
       </div>
 
       <Card title="Add a handover" className="mb-5">
@@ -65,10 +71,10 @@ export default async function FundsPage({ searchParams }: { searchParams: Search
         title="History"
         pad={false}
         actions={
-          <form className="flex flex-wrap items-center gap-2" method="get">
-            <input type="date" name="from" defaultValue={from ?? ""} className={inputCls + " w-auto"} aria-label="From" />
-            <input type="date" name="to" defaultValue={to ?? ""} className={inputCls + " w-auto"} aria-label="To" />
-            <select name="method" defaultValue={method ?? ""} className={inputCls + " w-auto"} aria-label="Method">
+          <form className="flex w-full flex-wrap items-center gap-2 sm:w-auto" method="get">
+            <input type="date" name="from" defaultValue={from ?? ""} className={inputCls + " w-full sm:w-auto"} aria-label="From" />
+            <input type="date" name="to" defaultValue={to ?? ""} className={inputCls + " w-full sm:w-auto"} aria-label="To" />
+            <select name="method" defaultValue={method ?? ""} className={inputCls + " w-full sm:w-auto"} aria-label="Method">
               <option value="">All methods</option>
               {settings.paymentMethods.map((m) => (
                 <option key={m}>{m}</option>
@@ -76,7 +82,7 @@ export default async function FundsPage({ searchParams }: { searchParams: Search
             </select>
             <button className={btn}>Filter</button>
             {from || to || method ? (
-              <Link href="/funds" className="text-ink-2 hover:underline">
+              <Link href="/funds" className="inline-flex items-center px-2 text-ink-2 hover:underline">
                 Clear
               </Link>
             ) : null}
@@ -84,8 +90,8 @@ export default async function FundsPage({ searchParams }: { searchParams: Search
         }
       >
         {rows.length ? (
-          <div className="overflow-x-auto">
-            <div className="table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className={tableCls} data-testid="funds-table">
+          <div className="table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}>
+            <table className={`${tableCls} mobile-cards`} data-testid="funds-table">
               <thead>
                 <tr>
                   <th className={th}>Date</th>
@@ -99,16 +105,28 @@ export default async function FundsPage({ searchParams }: { searchParams: Search
               <tbody>
                 {rows.map((f) => (
                   <tr key={f.id}>
-                    <td className={td}>{fmtDate(f.date)}</td>
-                    <td className={tdR}>{pkr(f.amount)}</td>
-                    <td className={td}>{f.method}</td>
-                    <td className={td}>{f.note}</td>
-                    <td className={tdR + " text-ink-2"}>{pkr(f.running)}</td>
-                    <td className={td + " whitespace-nowrap text-right"}>
-                      <Link href={`/funds/${f.id}`} className="mr-1 rounded px-2 py-1 text-xs text-accent-ink hover:bg-surface-2">
-                        Edit
-                      </Link>
-                      <DeleteButton entity="fund" id={f.id} />
+                    <td className={td + " whitespace-nowrap"} data-label="Date">
+                      {fmtDate(f.date)}
+                    </td>
+                    <td className={tdR + " font-semibold"} data-label="Amount">
+                      {pkr(f.amount)}
+                    </td>
+                    <td className={td} data-label="Method">
+                      {f.method}
+                    </td>
+                    <td className={td + " card-span"} data-label="Note">
+                      {f.note || <span className="text-muted md:hidden">—</span>}
+                    </td>
+                    <td className={tdR + " text-ink-2"} data-label="Running total">
+                      {pkr(f.running)}
+                    </td>
+                    <td className={td + " whitespace-nowrap text-right card-span"}>
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Link href={`/funds/${f.id}`} className="inline-flex items-center rounded px-2.5 py-1 text-xs font-medium text-accent-ink hover:bg-surface-2">
+                          Edit
+                        </Link>
+                        <DeleteButton entity="fund" id={f.id} />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -120,7 +138,7 @@ export default async function FundsPage({ searchParams }: { searchParams: Search
                   <td colSpan={4} />
                 </tr>
               </tfoot>
-            </table></div>
+            </table>
           </div>
         ) : (
           <div className="p-4">
